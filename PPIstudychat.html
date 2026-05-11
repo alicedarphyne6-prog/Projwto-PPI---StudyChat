@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>StudyChat — IFRN</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #e1fcec; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* HEADER */
+  header {
+    background: #e81a92; color: white;
+    padding: 12px 24px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-size: 1.3rem; font-weight: bold; }
+  .logo-icon { background: white; color: #e81a92; width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  nav { display: flex; gap: 8px; }
+  nav button { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.4); color: white; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 14px; }
+  nav button:hover { background: rgba(255,255,255,0.35); }
+  #btn-logout { background: rgba(255,80,80,0.3); border-color: rgba(255,100,100,0.5); display: none; }
+
+  /* PAGES */
+  .page { display: none; flex: 1; }
+  .page.active { display: flex; flex-direction: column; }
+
+  /* LOGIN */
+  #page-login { align-items: center; justify-content: center; padding: 2rem; }
+  .login-box { background: white; border-radius: 10px; padding: 2rem; width: 100%; max-width: 380px; box-shadow: 0 2px 12px rgba(0,0,0,0.1); }
+  .login-box h2 { margin-bottom: 6px; color: #333; }
+  .login-box .sub { color: #888; font-size: 14px; margin-bottom: 1.5rem; }
+  label { display: block; font-size: 13px; font-weight: bold; color: #555; margin-bottom: 4px; margin-top: 12px; }
+  input[type=text], input[type=password] { width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 15px; outline: none; }
+  input:focus { border-color: #e81a92; }
+  .btn-login { width: 100%; margin-top: 1.2rem; padding: 11px; background: #e81a92; color: white; border: none; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; }
+  .btn-login:hover { background: #e81a92; }
+  .error { color: red; font-size: 13px; margin-top: 8px; display: none; }
+  .hint { margin-top: 1.2rem; background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 6px; padding: 12px; font-size: 13px; color: #555; }
+  .hint strong { color: #333; }
+  .hint ul { padding-left: 16px; margin-top: 6px; line-height: 2; }
+
+  /* CHAT */
+  #page-chat { flex-direction: row; height: calc(100vh - 60px - 100px); min-height: 400px; }
+  .sidebar { width: 240px; background: white; border-right: 1px solid #ddd; display: flex; flex-direction: column; }
+  .sidebar h3 { padding: 14px 16px; font-size: 13px; color: #888; text-transform: uppercase; border-bottom: 1px solid #eee; }
+  .room-item { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+  .room-item:hover { background: #f5f8ff; }
+  .room-item.active { background: #e8f0fe; }
+  .room-icon { font-size: 22px; }
+  .room-name { font-weight: bold; font-size: 14px; }
+  .room-preview { font-size: 12px; color: #888; }
+  .chat-area { flex: 1; display: flex; flex-direction: column; }
+  .chat-header { background: white; border-bottom: 1px solid #ddd; padding: 12px 20px; display: flex; align-items: center; gap: 10px; }
+  .chat-header .title { font-weight: bold; font-size: 16px; }
+  .messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #f0f2f5; }
+  .msg { display: flex; gap: 8px; max-width: 75%; }
+  .msg.me { align-self: flex-end; flex-direction: row-reverse; }
+  .bubble { padding: 8px 14px; border-radius: 14px; font-size: 14px; line-height: 1.5; }
+  .msg.me .bubble { background: #e81a92; color: white; border-bottom-right-radius: 4px; }
+  .msg:not(.me) .bubble { background: white; border: 1px solid #e0e0e0; border-bottom-left-radius: 4px; }
+  .msg-author { font-size: 11px; color: #888; margin-bottom: 2px; }
+  .msg-time { font-size: 11px; color: #aaa; align-self: flex-end; }
+  .input-bar { padding: 12px 16px; background: white; border-top: 1px solid #ddd; display: flex; gap: 10px; }
+  .input-bar input { flex: 1; padding: 9px 14px; border: 1px solid #ccc; border-radius: 20px; font-size: 14px; outline: none; }
+  .input-bar input:focus { border-color: #e81a92; }
+  .btn-send { background: #e81a92; color: white; border: none; border-radius: 20px; padding: 9px 20px; cursor: pointer; font-size: 14px; }
+  .btn-send:hover { background: #1558b0; }
+  .no-chat { flex: 1; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 8px; color: #aaa; background: #f0f2f5; }
+
+  /* INFO PAGES */
+  .info-page { padding: 2rem; max-width: 800px; margin: 0 auto; width: 100%; }
+  .info-page h1 { margin-bottom: 6px; color: #333; }
+  .info-page .sub { color: #888; font-size: 14px; margin-bottom: 1.5rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; }
+  .card { background: white; border: 1px solid #e0e0e0; border-radius: 10px; padding: 1.2rem; }
+  .card .icon { font-size: 2rem; margin-bottom: 8px; }
+  .card h3 { font-size: 15px; margin-bottom: 6px; color: #333; }
+  .card p { font-size: 13px; color: #666; line-height: 1.5; }
+  .card a { display: inline-block; margin-top: 8px; font-size: 12px; color: #e81a92; text-decoration: none; }
+
+  /* FOOTER */
+  footer { background: #333; color: #ccc; padding: 16px 24px; font-size: 13px; }
+  .footer-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+  .if-badge { background: #007c3d; color: white; font-weight: bold; padding: 6px 10px; border-radius: 6px; font-size: 14px; }
+  .footer-ifrn { display: flex; align-items: center; gap: 10px; }
+  .footer-bottom { border-top: 1px solid #444; margin-top: 12px; padding-top: 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; font-size: 12px; color: #777; }
+  .tech-links a { color: #aaa; text-decoration: none; margin: 0 4px; }
+  .tech-links a:hover { color: white; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">📖</div>
+    StudyChat
+  </div>
+  <nav>
+    <button id="nav-login" onclick="showPage('login')">🔐 Login</button>
+    <button id="nav-chat"  onclick="showPage('chat')"  style="display:none">💬 Chat</button>
+    <button id="nav-devs"  onclick="showPage('devs')">👥 Devs</button>
+    <button id="nav-techs" onclick="showPage('techs')">💻 Tecnologias</button>
+    <button id="btn-logout" onclick="logout()">Sair</button>
+  </nav>
+</header>
+
+<!-- LOGIN -->
+<main id="page-login" class="page active">
+  <div class="login-box">
+    <h2>📖 StudyChat</h2>
+    <p class="sub">Faça login para acessar os chats</p>
+    <label>Usuário</label>
+    <input type="text" id="u" placeholder="seu usuário"/>
+    <label>Senha</label>
+    <input type="password" id="p" placeholder="••••••••" onkeydown="if(event.key==='Enter')login()"/>
+    <button class="btn-login" onclick="login()">Entrar</button>
+    <p class="error" id="err">Usuário ou senha incorretos.</p>
+    <div class="hint">
+      <strong>Usuários disponíveis:</strong>
+      <ul>
+        <li>mimmarcelo / Teste123</li>
+        <li>alice / Alice123</li>
+        <li>joyce / Joyce123</li>
+        <li>joaopedro / JP@456</li>
+        <li>mariana / Mariana@789</li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<!-- CHAT -->
+<main id="page-chat" class="page">
+  <div class="sidebar">
+    <h3>Conversas</h3>
+    <div id="room-0" class="room-item" onclick="openRoom(0)">
+      <div class="room-icon">📐</div>
+      <div>
+        <div class="room-name">Matemática </div>
+        <div class="room-preview">Alguém resolveu a lista?</div>
+      </div>
+    </div>
+    <div id="room-1" class="room-item" onclick="openRoom(1)">
+      <div class="room-icon">💻</div>
+      <div>
+        <div class="room-name">Prog. para Internet</div>
+        <div class="room-preview">Quando vai ter contra turno?</div>
+      </div>
+    </div>
+    <div id="room-2" class="room-item" onclick="openRoom(2)">
+      <div class="room-icon">⚗️</div>
+      <div>
+        <div class="room-name">Fisica </div>
+        <div class="room-preview">Tapioca semana que vem 😉😎</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-area">
+    <div class="no-chat" id="no-chat">
+      <span style="font-size:2.5rem">💬</span>
+      <span>Selecione uma conversa</span>
+    </div>
+    <div id="chat-box" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+      <div class="chat-header">
+        <span id="room-icon" style="font-size:22px"></span>
+        <div class="title" id="room-title"></div>
+      </div>
+      <div class="messages" id="messages"></div>
+      <div class="input-bar">
+        <input type="text" id="msg" placeholder="Digite uma mensagem…" onkeydown="if(event.key==='Enter')send()"/>
+        <button class="btn-send" onclick="send()">Enviar</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- DEVS -->
+<main id="page-devs" class="page">
+  <div class="info-page">
+    <h1>👥 Desenvolvedoras</h1>
+    <p class="sub">Alunas responsáveis por este projeto</p>
+    <div class="cards">
+      <div class="card">
+        <div class="icon">👩‍💻</div>
+        <h3>Alice</h3>
+        <p>Responsável pelo design, estilo e estrutura visual do sistema.</p>
+      </div>
+      <div class="card">
+        <div class="icon">👩‍💻</div>
+        <h3>Joyce</h3>
+        <p>Responsável pela lógica de autenticação e funcionalidade do chat.</p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- TECHS -->
+<main id="page-techs" class="page">
+  <div class="info-page">
+    <h1>💻 Tecnologias</h1>
+    <p class="sub">Ferramentas utilizadas no desenvolvimento</p>
+    <div class="cards">
+      <div class="card">
+        <div class="icon">🌐</div>
+        <h3>HTML5</h3>
+        <p>Estrutura e marcação semântica de todas as páginas.</p>
+        <a href="https://developer.mozilla.org/pt-BR/docs/Web/HTML" target="_blank">→ MDN Docs</a>
+      </div>
+      <div class="card">
+        <div class="icon">🎨</div>
+        <h3>CSS3</h3>
+        <p>Estilização, layout com Flexbox e Grid, responsividade.</p>
+        <a href="https://developer.mozilla.org/pt-BR/docs/Web/CSS" target="_blank">→ MDN Docs</a>
+      </div>
+      <div class="card">
+        <div class="icon">⚡</div>
+        <h3>JavaScript</h3>
+        <p>Login, navegação entre páginas e envio de mensagens.</p>
+        <a href="https://developer.mozilla.org/pt-BR/docs/Web/JavaScript" target="_blank">→ MDN Docs</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-top">
+    <div class="footer-ifrn">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/9/9c/Instituto_Federal_do_Rio_Grande_do_Norte_-_Marca_Vertical_2015.svg" alt="IFRN" style="height:48px;"/>
+      <div>
+        <div style="color:white;font-weight:bold">IFRN — Campus Santa Cruz</div>
+        <div style="font-size:12px">Instituto Federal do Rio Grande do Norte</div>
+      </div>
+    </div>
+    <div style="text-align:center">
+      <div>Trabalho de Programação para Internet</div>
+      <div>Prof. Marcelo Figueiredo Barbosa Júnior</div>
+    </div>
+    <div style="text-align:right">
+      <div style="color:white;font-weight:bold">Desenvolvedoras</div>
+      <div>Alice &amp; Joyce</div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 StudyChat — IFRN Campus Santa Cruz</span>
+    <div class="tech-links">
+      <a href="https://developer.mozilla.org/pt-BR/docs/Web/HTML" target="_blank">HTML5</a>
+      <a href="https://developer.mozilla.org/pt-BR/docs/Web/CSS" target="_blank">CSS3</a>
+      <a href="https://developer.mozilla.org/pt-BR/docs/Web/JavaScript" target="_blank">JavaScript</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+const USERS = {
+  mimmarcelo: 'Teste123',
+  alice:  'Alice123',
+  joyce:  'Joyce123',
+  joaopedro:   'JP@456',
+  mariana:  'Mariana@789'
+};
+
+const rooms = [
+  {
+    name: 'Matemática', icon: '📐',
+    msgs: [
+      { from:'alice', text:'Alguém resolveu a lista?', time:'08:14' },
+      { from:'joaopedro',  text:'Tô travado na questão 12...', time:'08:17' },
+      { from:'mariana', text:'Achei um vídeo ótimo explicando!', time:'08:20' },
+      { from:'alice', text:'Quem vai a monitoria amanhã?', time:'09:02' },
+    ]
+  },
+  {
+    name: 'Prog. para Internet', icon: '💻',
+    msgs: [
+      { from:'joyce', text:'Gente, o trabalho tá ficando ótimo!', time:'14:00' },
+      { from:'alice', text:'Quase terminando a parte do chat!', time:'14:05' },
+      { from:'joaopedro',  text:'Estou muito feliz.', time:'14:08' },
+    ]
+  },
+  {
+    name: 'Física', icon: '⚗️',
+    msgs: [
+      { from:'joaopedro',  text:'Tapioca semana que vem!', time:'10:00' },
+      { from:'mariana', text:'Estou ansiosa para esse momento descontraído.', time:'10:05' },
+      { from:'alice', text:'Depois da tapioca teremos revisão para prova 🥲', time:'10:20' },
+    ]
+  }
+];
+
+let user = null, room = null;
+
+function timeNow() {
+  const d = new Date();
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+function login() {
+  const u = document.getElementById('u').value.trim();
+  const p = document.getElementById('p').value;
+  if (USERS[u] && USERS[u] === p) {
+    user = u;
+    document.getElementById('err').style.display = 'none';
+    document.getElementById('nav-login').style.display = 'none';
+    document.getElementById('nav-chat').style.display = '';
+    document.getElementById('btn-logout').style.display = '';
+    showPage('chat');
+  } else {
+    document.getElementById('err').style.display = 'block';
+    document.getElementById('p').value = '';
+  }
+}
+
+function logout() {
+  user = null; room = null;
+  document.getElementById('nav-login').style.display = '';
+  document.getElementById('nav-chat').style.display = 'none';
+  document.getElementById('btn-logout').style.display = 'none';
+  document.getElementById('chat-box').style.display = 'none';
+  document.getElementById('no-chat').style.display = '';
+  showPage('login');
+}
+
+function showPage(id) {
+  if (id === 'chat' && !user) { showPage('login'); return; }
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+}
+
+function openRoom(i) {
+  room = i;
+  document.querySelectorAll('.room-item').forEach((el,j) => el.classList.toggle('active', j===i));
+  document.getElementById('room-icon').textContent = rooms[i].icon;
+  document.getElementById('room-title').textContent = rooms[i].name;
+  renderMsgs();
+  document.getElementById('no-chat').style.display = 'none';
+  document.getElementById('chat-box').style.display = 'flex';
+  setTimeout(() => { const m = document.getElementById('messages'); m.scrollTop = m.scrollHeight; }, 50);
+}
+
+function renderMsgs() {
+  const c = document.getElementById('messages');
+  c.innerHTML = '';
+  rooms[room].msgs.forEach(m => {
+    const isMe = m.from === user;
+    const d = document.createElement('div');
+    d.className = 'msg' + (isMe ? ' me' : '');
+    d.innerHTML = `
+      <div>
+        ${!isMe ? `<div class="msg-author">${m.from}</div>` : ''}
+        <div class="bubble">${esc(m.text)}</div>
+      </div>
+      <div class="msg-time">${m.time}</div>`;
+    c.appendChild(d);
+  });
+}
+
+function send() {
+  const inp = document.getElementById('msg');
+  const txt = inp.value.trim();
+  if (!txt || room === null) return;
+  rooms[room].msgs.push({ from: user, text: txt, time: timeNow() });
+  inp.value = '';
+  renderMsgs();
+  const m = document.getElementById('messages');
+  m.scrollTop = m.scrollHeight;
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+showPage('login');
+</script>
+</body>
+</html>
